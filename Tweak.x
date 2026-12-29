@@ -9,7 +9,9 @@
 // completions endpoint (豆包/火山方舟 by default, GPT or a custom relay),
 // and show the answer in a Dynamic Island style overlay window. Devices
 // without a Dynamic Island get a simulated pill at the top of the screen.
-// This is an overlay, not a Live Activity.
+// This is an overlay, not a Live Activity. Since 1.0.1 the stock Siri UI
+// is hidden by default (hideSiriUI) so only the island shows; Siri's
+// session still listens/transcribes in the background.
 //
 // No private headers are needed at compile time: private classes are looked
 // up by name and only hooked when they exist, and recognized text is pulled
@@ -81,6 +83,13 @@ static NSString *DIAPrefString(NSString *key, NSString *fallback) {
 
 static BOOL DIAEnabled(void) { return DIAPrefBool(@"enabled", YES); }
 static BOOL DIAIntercept(void) { return DIAPrefBool(@"interceptSiri", YES); }
+static BOOL DIAHideSiriUI(void) { return DIAPrefBool(@"hideSiriUI", YES); }
+
+// Hiding the stock Siri UI only applies while the tweak is actually
+// answering through the island.
+static BOOL DIAHideSiriUIActive(void) {
+    return DIAEnabled() && DIAIntercept() && DIAHideSiriUI();
+}
 
 // Resolve provider preset vs. user overrides. The settings fields ship with
 // the 豆包 defaults filled in, so when the provider is switched we treat the
@@ -257,6 +266,12 @@ typedef NS_ENUM(NSInteger, DIAState) {
 - (void)dismissListeningIfNeeded;
 - (void)dismiss;
 - (void)askQuestion:(NSString *)question;
+// Stock Siri UI hiding (1.0.1)
+- (void)startHideScan;
+- (void)stopHideScanRestoring:(BOOL)restore;
+- (void)hideSiriView:(UIView *)view;
+- (void)siriDismissed;
+- (void)hidePrefsChanged;
 @end
 
 @interface DIAController ()
@@ -269,6 +284,13 @@ typedef NS_ENUM(NSInteger, DIAState) {
 @property (nonatomic, assign) NSTimeInterval lastQuestionAt;
 @property (nonatomic, copy) NSString *currentAnswer;
 @property (nonatomic, assign) NSUInteger generation;
+@property (nonatomic, strong) NSTimer *hideScanTimer;
+@property (nonatomic, strong) NSDate *hideScanUntil;
+@property (nonatomic, assign) NSUInteger hideScanTicks;
+// Views we hid, with their original alpha/hidden/interaction so they can
+// be restored if hiding is switched off mid-session. Weak keys: Siri's
+// hierarchy is torn down on dismissal and entries vanish with it.
+@property (nonatomic, strong) NSMapTable<UIView *, NSDictionary *> *hiddenSiriViews;
 @end
 
 @implementation DIAController
@@ -416,7 +438,158 @@ typedef NS_ENUM(NSInteger, DIAState) {
         }];
 }
 
+#pragma mark - Hiding the stock Siri UI
+
+// We never block Siri's presentation or session: listening and
+// transcription keep working exactly as stock, only the visuals (orb,
+// answer cards, Siri's own voice via _handleCommand) are suppressed so
+// the island is the only thing on screen.
+
+- (void)hideSiriView:(UIView *)view {
+    if (!view || view == self.island) return;
+    @try {
+        if (!self.hiddenSiriViews) {
+            self.hiddenSiriViews = [NSMapTable weakToStrongObjectsMapTable];
+        }
+        if (![self.hiddenSiriViews objectForKey:view]) {
+            [self.hiddenSiriViews setObject:@{
+                @"alpha": @(view.alpha),
+                @"hidden": @(view.hidden),
+                @"interaction": @(view.userInteractionEnabled),
+            } forKey:view];
+        }
+        view.alpha = 0;
+        view.hidden = YES;
+        view.userInteractionEnabled = NO;
+    } @catch (__unused NSException *e) {
+    }
+}
+
+- (void)restoreHiddenSiriViews {
+    @try {
+        for (UIView *view in [[self.hiddenSiriViews keyEnumerator] allObjects]) {
+            NSDictionary *original = [self.hiddenSiriViews objectForKey:view];
+            if (!original) continue;
+            view.alpha = [original[@"alpha"] doubleValue];
+            view.hidden = [original[@"hidden"] boolValue];
+            view.userInteractionEnabled = [original[@"interaction"] boolValue];
+        }
+    } @catch (__unused NSException *e) {
+    }
+    [self.hiddenSiriViews removeAllObjects];
+}
+
+- (BOOL)isSiriClassName:(NSString *)className {
+    NSString *lower = className.lowercaseString;
+    return [lower containsString:@"siri"] ||
+           [lower containsString:@"assistant"] ||
+           [lower containsString:@"suic"] ||
+           [lower containsString:@"afui"];
+}
+
+- (void)scanAndHideSiriViews {
+    @try {
+        for (UIWindow *window in [UIApplication sharedApplication].windows) {
+            if (window == self.window) continue;
+            if ([window isKindOfClass:[DIAIslandWindow class]]) continue;
+            // Iterative walk; a matched Siri subtree is hidden whole and
+            // not descended into. The window itself is never hidden.
+            NSMutableArray<UIView *> *stack =
+                [NSMutableArray arrayWithArray:window.subviews];
+            while (stack.count) {
+                UIView *view = stack.lastObject;
+                [stack removeLastObject];
+                if (view == self.island) continue;
+                if ([self isSiriClassName:NSStringFromClass([view class])]) {
+                    [self hideSiriView:view];
+                } else {
+                    [stack addObjectsFromArray:view.subviews];
+                }
+            }
+        }
+    } @catch (__unused NSException *e) {
+    }
+}
+
+- (void)startHideScan {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (!DIAHideSiriUIActive()) return;
+        NSDate *until = [NSDate dateWithTimeIntervalSinceNow:20];
+        if (!self.hideScanUntil ||
+            [until compare:self.hideScanUntil] == NSOrderedDescending) {
+            self.hideScanUntil = until;
+        }
+        [self scanAndHideSiriViews];
+        if (self.hideScanTimer) return;
+        __weak typeof(self) weakSelf = self;
+        self.hideScanTimer = [NSTimer scheduledTimerWithTimeInterval:0.1
+            repeats:YES block:^(__unused NSTimer *timer) {
+                DIAController *strongSelf = weakSelf;
+                if (!strongSelf) return;
+                // Re-check prefs about twice a second so turning the
+                // switch off mid-session stops and restores promptly,
+                // without reading preferences on every tick.
+                if (++strongSelf.hideScanTicks % 5 == 0 &&
+                    !DIAHideSiriUIActive()) {
+                    [strongSelf stopHideScanRestoring:YES];
+                    return;
+                }
+                if (strongSelf.hideScanUntil &&
+                    [[NSDate date] compare:strongSelf.hideScanUntil] ==
+                        NSOrderedDescending) {
+                    // Timed out: stop scanning but leave views hidden;
+                    // Siri's hierarchy is torn down on dismissal.
+                    [strongSelf stopHideScanRestoring:NO];
+                    return;
+                }
+                [strongSelf scanAndHideSiriViews];
+            }];
+    });
+}
+
+- (void)stopHideScanRestoring:(BOOL)restore {
+    [self.hideScanTimer invalidate];
+    self.hideScanTimer = nil;
+    self.hideScanUntil = nil;
+    self.hideScanTicks = 0;
+    if (restore) [self restoreHiddenSiriViews];
+}
+
+// Answer is on the island: keep sweeping briefly for late Siri cards,
+// then stop.
+- (void)finishHideScanAfterAnswer {
+    if (!self.hideScanTimer) return;
+    self.hideScanUntil = [NSDate dateWithTimeIntervalSinceNow:2];
+}
+
+- (void)siriDismissed {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self stopHideScanRestoring:NO];
+        if (self.state == DIAStateListening) [self dismiss];
+        // Restore after the dismissal animation so stock UI does not
+        // flash back on screen while Siri is going away. If a new Siri
+        // session started in the meantime (scan running again), leave
+        // the views hidden for that session.
+        __weak typeof(self) weakSelf = self;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
+            (int64_t)(0.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            if (!weakSelf.hideScanTimer) {
+                [weakSelf restoreHiddenSiriViews];
+            }
+        });
+    });
+}
+
+- (void)hidePrefsChanged {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (!DIAHideSiriUIActive()) [self stopHideScanRestoring:YES];
+    });
+}
+
 - (void)dismiss {
+    // Island going away stops the sweep; hidden Siri views stay hidden
+    // until Siri itself dismisses (restoring here would flash stock UI).
+    [self stopHideScanRestoring:NO];
     [self.dismissTimer invalidate];
     self.dismissTimer = nil;
     [self.synthesizer stopSpeakingAtBoundary:AVSpeechBoundaryImmediate];
@@ -468,6 +641,7 @@ typedef NS_ENUM(NSInteger, DIAState) {
         self.island.answerView.text = nil;
         self.currentAnswer = nil;
         [self presentState:DIAStateListening];
+        [self startHideScan];
         [self.island startBars];
         [self scheduleDismissAfter:20]; // Siri gave up / nothing recognized
     });
@@ -500,6 +674,7 @@ typedef NS_ENUM(NSInteger, DIAState) {
     self.island.answerView.text = answer;
     self.currentAnswer = isError ? nil : answer;
     [self presentState:isError ? DIAStateError : DIAStateAnswer];
+    [self finishHideScanAfterAnswer];
     [self.island stopBars];
     [self.island.answerView setContentOffset:CGPointZero animated:NO];
 
@@ -524,6 +699,7 @@ typedef NS_ENUM(NSInteger, DIAState) {
     if (!question.length) return;
     dispatch_async(dispatch_get_main_queue(), ^{
         if (!DIAEnabled()) return;
+        [self startHideScan];
         NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
         if ([question isEqualToString:self.lastQuestion] &&
             now - self.lastQuestionAt < 3) {
@@ -742,6 +918,25 @@ static NSString *DIAExtractRecognizedText(id speechRecognized) {
     if (text.length) [[DIAController shared] askQuestion:text];
 }
 
+// Siri's own answer cards and voice arrive as commands on this
+// connection. While hiding, swallow them (answering the reply block so
+// assistantd does not wait) so stock Siri UI/TTS never overlaps the
+// island. The session itself is untouched: listening/transcription and
+// the recognized-text hook above keep working.
+- (void)_handleCommand:(id)command reply:(id)reply {
+    if (DIAHideSiriUIActive()) {
+        if (reply) {
+            @try {
+                void (^replyBlock)(void) = (void (^)(void))reply;
+                replyBlock();
+            } @catch (__unused NSException *e) {
+            }
+        }
+        return;
+    }
+    %orig;
+}
+
 // Type to Siri path: the typed text starts here, so swallowing it stops the
 // native request entirely and only the AI answers.
 - (void)startRequestWithText:(id)text {
@@ -760,7 +955,8 @@ static NSString *DIAExtractRecognizedText(id speechRecognized) {
 %hook SBAssistantController
 
 // Siri is presenting (long-press side button / "嘿 Siri"): show the
-// listening pill. Observe only, Siri still draws its own UI underneath.
+// listening pill and start hiding the stock Siri UI. Observe only: the
+// presentation and session proceed so Siri still listens/transcribes.
 - (void)siriPresentation:(id)presentation
     requestsPresentationWithOptions:(id)options
     withHandler:(id)handler {
@@ -774,9 +970,93 @@ static NSString *DIAExtractRecognizedText(id speechRecognized) {
     requestsDismissalWithOptions:(id)options
     withHandler:(id)handler {
     %orig;
-    [[DIAController shared] dismissListeningIfNeeded];
+    [[DIAController shared] siriDismissed];
 }
 
+%end
+%end
+
+// Siri view controllers: hide their whole view as soon as it appears.
+// One group per class so a class missing on some iOS version is simply
+// never initialized. (Written out per class: %orig inside a #define
+// macro is not reliably expanded by Logos.)
+%group DIASiriPresentationVC
+%hook SiriPresentationSpringBoardMainScreenViewController
+- (void)viewWillAppear:(BOOL)animated {
+    %orig;
+    if (DIAHideSiriUIActive()) {
+        [[DIAController shared] hideSiriView:((UIViewController *)self).view];
+    }
+}
+- (void)viewDidAppear:(BOOL)animated {
+    %orig;
+    if (DIAHideSiriUIActive()) {
+        [[DIAController shared] hideSiriView:((UIViewController *)self).view];
+    }
+}
+- (void)viewDidLayoutSubviews {
+    %orig;
+    if (DIAHideSiriUIActive()) {
+        [[DIAController shared] hideSiriView:((UIViewController *)self).view];
+    }
+}
+%end
+%end
+
+%group DIAAFUISiriVC
+%hook AFUISiriViewController
+- (void)viewWillAppear:(BOOL)animated {
+    %orig;
+    if (DIAHideSiriUIActive()) {
+        [[DIAController shared] hideSiriView:((UIViewController *)self).view];
+    }
+}
+- (void)viewDidAppear:(BOOL)animated {
+    %orig;
+    if (DIAHideSiriUIActive()) {
+        [[DIAController shared] hideSiriView:((UIViewController *)self).view];
+    }
+}
+- (void)viewDidLayoutSubviews {
+    %orig;
+    if (DIAHideSiriUIActive()) {
+        [[DIAController shared] hideSiriView:((UIViewController *)self).view];
+    }
+}
+%end
+%end
+
+%group DIASUICOrb
+%hook SUICOrbView
+- (void)didMoveToWindow {
+    %orig;
+    if (DIAHideSiriUIActive()) {
+        [[DIAController shared] hideSiriView:(UIView *)self];
+    }
+}
+- (void)layoutSubviews {
+    %orig;
+    if (DIAHideSiriUIActive()) {
+        [[DIAController shared] hideSiriView:(UIView *)self];
+    }
+}
+%end
+%end
+
+%group DIASiriUIOrb
+%hook SiriUIOrbView
+- (void)didMoveToWindow {
+    %orig;
+    if (DIAHideSiriUIActive()) {
+        [[DIAController shared] hideSiriView:(UIView *)self];
+    }
+}
+- (void)layoutSubviews {
+    %orig;
+    if (DIAHideSiriUIActive()) {
+        [[DIAController shared] hideSiriView:(UIView *)self];
+    }
+}
 %end
 %end
 
@@ -785,6 +1065,7 @@ static void DIAPrefsChangedCallback(CFNotificationCenterRef center, void *observ
                                     CFDictionaryRef userInfo) {
     // Preferences are read fresh on every use; nothing cached to reload.
     // If the tweak was just switched off, take the island down.
+    [[DIAController shared] hidePrefsChanged];
     if (!DIAEnabled()) {
         dispatch_async(dispatch_get_main_queue(), ^{
             [[DIAController shared] dismiss];
@@ -803,6 +1084,19 @@ static void DIAPrefsChangedCallback(CFNotificationCenterRef center, void *observ
         }
         if (NSClassFromString(@"SBAssistantController")) {
             %init(DIAAssistant);
+        }
+        if (NSClassFromString(
+                @"SiriPresentationSpringBoardMainScreenViewController")) {
+            %init(DIASiriPresentationVC);
+        }
+        if (NSClassFromString(@"AFUISiriViewController")) {
+            %init(DIAAFUISiriVC);
+        }
+        if (NSClassFromString(@"SUICOrbView")) {
+            %init(DIASUICOrb);
+        }
+        if (NSClassFromString(@"SiriUIOrbView")) {
+            %init(DIASiriUIOrb);
         }
     }
 }

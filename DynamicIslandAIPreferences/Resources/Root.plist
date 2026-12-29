@@ -44,6 +44,26 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
+			<string>隐藏原 Siri 界面</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.pgg.dynamicislandai</string>
+			<key>key</key>
+			<string>hideSiriUI</string>
+			<key>PostNotification</key>
+			<string>com.pgg.dynamicislandai.prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>开启后，听写和回答时只显示灵动岛，原 Siri 界面、Siri 自己的回答卡片和语音都会隐藏，Siri 仍在后台听写。关掉则恢复原 Siri 界面。</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
 			<string>语音播报回答</string>
 			<key>default</key>
 			<true/>

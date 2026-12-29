@@ -17,9 +17,11 @@
   “思考中…”，回答出来后展开显示全文（长回答可以上下滑动）
 - 回答自动语音播报（可在设置里关），点一下灵动岛收起，
   长按灵动岛复制回答
+- 默认隐藏原 Siri 界面：听写和回答时只显示灵动岛，原 Siri 的光球、
+  回答卡片和 Siri 自己的语音都不出现（可在设置里关，关掉恢复原样）
 - 服务商三选一：豆包（火山方舟，默认）、GPT（OpenAI）、自定义中转，
   都是 OpenAI 兼容的 chat completions 接口
-- 设置里可调：启用开关、接入 Siri 开关、语音播报、显示问题、
+- 设置里可调：启用开关、接入 Siri 开关、隐藏原 Siri 界面、语音播报、显示问题、
   API Key、接口地址、模型、系统提示词、回答自动收起时间
 - 修改设置立即生效，无需注销
 
@@ -36,8 +38,8 @@
 
 到 [Releases](../../releases) 下载对应安装包，用 Sileo / Zebra / Filza 安装：
 
-- 无根越狱（如 Dopamine、palera1n rootless）：`DynamicIslandAI-1.0.0-rootless.deb`
-- 隐根越狱（如 roothide Dopamine、Bootstrap）：`DynamicIslandAI-1.0.0-roothide.deb`
+- 无根越狱（如 Dopamine、palera1n rootless）：`DynamicIslandAI-1.0.1-rootless.deb`
+- 隐根越狱（如 roothide Dopamine、Bootstrap）：`DynamicIslandAI-1.0.1-roothide.deb`
 
 装好注销一次，打开「设置 → 灵动岛AI」，填好下面的 API Key 就能用。
 
@@ -77,6 +79,7 @@
 | --- | --- |
 | 启用灵动岛AI | 总开关，关掉后完全不介入 Siri |
 | 接入 Siri 语音 | 关掉后 Siri 恢复原样，灵动岛不再显示回答 |
+| 隐藏原 Siri 界面 | 默认开。听写和回答时只显示灵动岛，原 Siri 界面、回答卡片和 Siri 自己的语音都隐藏，Siri 仍在后台听写；关掉恢复原 Siri 界面 |
 | 语音播报回答 | 回答出来后用中文语音读出来 |
 | 显示我问的问题 | 在回答上方小字显示你刚才问的话 |
 | 服务商 | 豆包（默认）/ GPT / 自定义中转；切换时接口地址和模型自动换成对应默认值，你自己改过的内容不会被覆盖 |
@@ -89,8 +92,11 @@
 
 - 这是 SpringBoard 里的悬浮层模拟灵动岛展开效果，不是系统真正的
   Live Activity（实时活动），所以锁屏、息屏显示等系统特性没有
-- Siri 原来的听写界面仍会出现，插件是在它之上用灵动岛显示 AI 回答；
-  语音识别用的还是 Siri 自己的，所以识别语言跟随你 Siri 的设置
+- 默认隐藏原 Siri 界面，只显示灵动岛；Siri 的会话仍在后台听写，
+  语音识别用的还是 Siri 自己的，所以识别语言跟随你 Siri 的设置。
+  隐藏是多层拦截（Siri 视图、光球、周期扫描、吞掉 Siri 的界面/语音
+  命令），个别系统版本上唤醒瞬间可能闪一下原界面，遇到了请反馈
+  系统版本；设置里关掉「隐藏原 Siri 界面」即可恢复原样
 - 语音提问时，Siri 的原生请求可能仍在后台执行（比如你说“定个五分钟
   闹钟”，Siri 可能真的把闹钟定上，同时灵动岛里显示 AI 的回答）。
   这个插件最适合问答类问题；打字问 Siri（Type to Siri）则只走 AI
@@ -117,7 +123,9 @@ make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide
 （`AFConnection`）上拿到识别出的文本，发给设置里配置的 OpenAI 兼容
 接口（豆包 / GPT / 中转），再把回答画在一个贴合灵动岛位置的悬浮
 窗口里。私有类都按名字查找、存在才 Hook，识别文本用防御式 KVC
-提取，跨 iOS 15 - 17.3.1 尽量稳。
+提取，跨 iOS 15 - 17.3.1 尽量稳。隐藏原 Siri 界面不拦截 Siri 的
+呈现和会话（听写照常），只隐藏其视图、光球并吞掉 Siri 发往界面的
+回答/语音命令。
 
 ## License
 
