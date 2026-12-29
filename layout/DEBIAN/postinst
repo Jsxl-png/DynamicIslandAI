@@ -1,0 +1,20 @@
+#!/bin/sh
+# Make sure PreferenceLoader (running as mobile) can read the settings
+# entry and bundle even if an older package left restrictive modes behind,
+# then restart Settings so the entry list is rebuilt.
+for base in /var/jb ""; do
+	entry="$base/Library/PreferenceLoader/Preferences/DynamicIslandAIPreferences.plist"
+	bundle="$base/Library/PreferenceBundles/DynamicIslandAIPreferences.bundle"
+	dylib="$base/Library/MobileSubstrate/DynamicLibraries/DynamicIslandAI.dylib"
+	filter="$base/Library/MobileSubstrate/DynamicLibraries/DynamicIslandAI.plist"
+	[ -f "$entry" ] && chmod 644 "$entry"
+	if [ -d "$bundle" ]; then
+		chmod 755 "$bundle"
+		chmod 755 "$bundle/DynamicIslandAIPreferences" 2>/dev/null
+		chmod 644 "$bundle"/*.plist "$bundle"/*.png 2>/dev/null
+	fi
+	[ -f "$dylib" ] && chmod 755 "$dylib"
+	[ -f "$filter" ] && chmod 644 "$filter"
+done
+killall -9 Preferences >/dev/null 2>&1 || true
+exit 0

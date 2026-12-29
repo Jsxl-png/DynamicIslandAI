@@ -1,0 +1,10 @@
+Package: com.pgg.dynamicislandai
+Name: 灵动岛AI
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: 长按侧边键唤醒 Siri 或喊“嘿 Siri”说话，豆包 / GPT 的回答直接显示在展开的灵动岛里，没有灵动岛的机型会在顶部模拟灵动岛。设置里填自己的 API Key，支持豆包（火山方舟）、GPT（OpenAI）和自定义中转。适配 iOS 15.0-17.3.1 全设备，支持无根和隐根。
+Maintainer: Pgg
+Author: Pgg
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0), firmware (<< 17.4)
+Icon: https://raw.githubusercontent.com/Jsxl-png/DynamicIslandAI/main/assets/island.png
