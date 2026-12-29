@@ -15,29 +15,29 @@
 
     // Header with the same island avatar used in the store and Settings list.
     CGFloat width = self.view.bounds.size.width;
-    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 196)];
+    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 150)];
     header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 
     NSString *avatarPath = [[NSBundle bundleForClass:[self class]]
         pathForResource:@"island" ofType:@"png"];
     UIImageView *avatar = [[UIImageView alloc]
         initWithImage:[UIImage imageWithContentsOfFile:avatarPath]];
-    avatar.frame = CGRectMake((width - 96) / 2, 24, 96, 96);
+    avatar.frame = CGRectMake((width - 72) / 2, 12, 72, 72);
     avatar.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin |
                               UIViewAutoresizingFlexibleRightMargin;
     avatar.contentMode = UIViewContentModeScaleAspectFill;
-    avatar.layer.cornerRadius = 24;
+    avatar.layer.cornerRadius = 18;
     avatar.layer.masksToBounds = YES;
     [header addSubview:avatar];
 
-    UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(16, 132, width - 32, 28)];
+    UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(16, 90, width - 32, 28)];
     title.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     title.text = @"灵动岛AI";
     title.font = [UIFont boldSystemFontOfSize:21];
     title.textAlignment = NSTextAlignmentCenter;
     [header addSubview:title];
 
-    UILabel *subtitle = [[UILabel alloc] initWithFrame:CGRectMake(16, 162, width - 32, 20)];
+    UILabel *subtitle = [[UILabel alloc] initWithFrame:CGRectMake(16, 120, width - 32, 20)];
     subtitle.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     subtitle.text = @"作者 Pgg · 长按 Siri，灵动岛里问豆包 / GPT";
     subtitle.font = [UIFont systemFontOfSize:13];

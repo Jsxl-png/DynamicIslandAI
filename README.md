@@ -20,6 +20,7 @@
 - 默认隐藏原 Siri 界面：听写和回答时只显示灵动岛，原 Siri 的光球、
   回答卡片和 Siri 自己的语音都不出现（可在设置里关，关掉恢复原样）
 - 服务商三选一：豆包（火山方舟，默认）、GPT（OpenAI）、自定义中转，
+  切换入口就在设置面板最上方「AI 服务（点这里切换）」，打开面板就能看到，
   都是 OpenAI 兼容的 chat completions 接口
 - 设置里可调：启用开关、接入 Siri 开关、隐藏原 Siri 界面、语音播报、显示问题、
   API Key、接口地址、模型、系统提示词、回答自动收起时间
@@ -38,8 +39,8 @@
 
 到 [Releases](../../releases) 下载对应安装包，用 Sileo / Zebra / Filza 安装：
 
-- 无根越狱（如 Dopamine、palera1n rootless）：`DynamicIslandAI-1.0.1-rootless.deb`
-- 隐根越狱（如 roothide Dopamine、Bootstrap）：`DynamicIslandAI-1.0.1-roothide.deb`
+- 无根越狱（如 Dopamine、palera1n rootless）：`DynamicIslandAI-1.0.2-rootless.deb`
+- 隐根越狱（如 roothide Dopamine、Bootstrap）：`DynamicIslandAI-1.0.2-roothide.deb`
 
 装好注销一次，打开「设置 → 灵动岛AI」，填好下面的 API Key 就能用。
 
@@ -61,14 +62,14 @@
 
 ### GPT（OpenAI）
 
-1. 服务商选「GPT（OpenAI）」
+1. 在设置面板最上方点「AI 服务（点这里切换）」，选「GPT（OpenAI）」
 2. 在 OpenAI API 平台开通计费、创建 API Key，填到「API Key」
 3. 接口地址和模型会自动换成 `https://api.openai.com/v1` 和
    `gpt-4o-mini`，模型可以改成你账号能用的其他 GPT 模型
 
 ### 自定义中转
 
-服务商选「自定义中转」，接口地址填中转站给的 Base URL
+在设置面板最上方点「AI 服务（点这里切换）」选「自定义中转」，接口地址填中转站给的 Base URL
 （OpenAI 兼容格式，插件会自动在后面拼 `/chat/completions`；
 如果地址本身已经以 `/chat/completions` 结尾则直接使用），
 模型和 Key 按中转站给的填。
@@ -82,7 +83,7 @@
 | 隐藏原 Siri 界面 | 默认开。听写和回答时只显示灵动岛，原 Siri 界面、回答卡片和 Siri 自己的语音都隐藏，Siri 仍在后台听写；关掉恢复原 Siri 界面 |
 | 语音播报回答 | 回答出来后用中文语音读出来 |
 | 显示我问的问题 | 在回答上方小字显示你刚才问的话 |
-| 服务商 | 豆包（默认）/ GPT / 自定义中转；切换时接口地址和模型自动换成对应默认值，你自己改过的内容不会被覆盖 |
+| AI 服务（点这里切换，面板最上方） | 豆包（默认）/ GPT / 自定义中转；切换时接口地址和模型自动换成对应默认值，你自己改过的内容不会被覆盖 |
 | API Key | 你自己的 Key，只存在手机本地 |
 | 接口地址 / 模型 | 一般不用改；豆包的模型栏建议填 `ep-` 接入点 ID |
 | 系统提示词 | 告诉 AI 用什么风格回答，默认简洁口语化 |

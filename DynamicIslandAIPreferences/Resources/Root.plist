@@ -14,82 +14,6 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>启用灵动岛AI</string>
-			<key>default</key>
-			<true/>
-			<key>defaults</key>
-			<string>com.pgg.dynamicislandai</string>
-			<key>key</key>
-			<string>enabled</string>
-			<key>PostNotification</key>
-			<string>com.pgg.dynamicislandai.prefsChanged</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>接入 Siri 语音</string>
-			<key>default</key>
-			<true/>
-			<key>defaults</key>
-			<string>com.pgg.dynamicislandai</string>
-			<key>key</key>
-			<string>interceptSiri</string>
-			<key>PostNotification</key>
-			<string>com.pgg.dynamicislandai.prefsChanged</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>隐藏原 Siri 界面</string>
-			<key>default</key>
-			<true/>
-			<key>defaults</key>
-			<string>com.pgg.dynamicislandai</string>
-			<key>key</key>
-			<string>hideSiriUI</string>
-			<key>PostNotification</key>
-			<string>com.pgg.dynamicislandai.prefsChanged</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>footerText</key>
-			<string>开启后，听写和回答时只显示灵动岛，原 Siri 界面、Siri 自己的回答卡片和语音都会隐藏，Siri 仍在后台听写。关掉则恢复原 Siri 界面。</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>语音播报回答</string>
-			<key>default</key>
-			<true/>
-			<key>defaults</key>
-			<string>com.pgg.dynamicislandai</string>
-			<key>key</key>
-			<string>speakAnswer</string>
-			<key>PostNotification</key>
-			<string>com.pgg.dynamicislandai.prefsChanged</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>显示我问的问题</string>
-			<key>default</key>
-			<true/>
-			<key>defaults</key>
-			<string>com.pgg.dynamicislandai</string>
-			<key>key</key>
-			<string>showQuestion</string>
-			<key>PostNotification</key>
-			<string>com.pgg.dynamicislandai.prefsChanged</string>
-		</dict>
-		<dict>
-			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
 			<string>AI 服务</string>
@@ -100,7 +24,7 @@
 			<key>cell</key>
 			<string>PSListItemsCell</string>
 			<key>label</key>
-			<string>服务商</string>
+			<string>AI 服务（点这里切换）</string>
 			<key>default</key>
 			<string>doubao</string>
 			<key>defaults</key>
@@ -189,6 +113,82 @@
 			<string>PSGroupCell</string>
 			<key>footerText</key>
 			<string>API Key 只保存在你手机本地的设置里，不会上传到插件作者或任何第三方；请求只发往上面填的接口地址。ChatGPT / 豆包 App 的登录账号不能直接当 API 用，需要在火山方舟或 OpenAI 平台单独开通 API 并创建 Key。</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>启用灵动岛AI</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.pgg.dynamicislandai</string>
+			<key>key</key>
+			<string>enabled</string>
+			<key>PostNotification</key>
+			<string>com.pgg.dynamicislandai.prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>接入 Siri 语音</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.pgg.dynamicislandai</string>
+			<key>key</key>
+			<string>interceptSiri</string>
+			<key>PostNotification</key>
+			<string>com.pgg.dynamicislandai.prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>隐藏原 Siri 界面</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.pgg.dynamicislandai</string>
+			<key>key</key>
+			<string>hideSiriUI</string>
+			<key>PostNotification</key>
+			<string>com.pgg.dynamicislandai.prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>开启后，听写和回答时只显示灵动岛，原 Siri 界面、Siri 自己的回答卡片和语音都会隐藏，Siri 仍在后台听写。关掉则恢复原 Siri 界面。</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>语音播报回答</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.pgg.dynamicislandai</string>
+			<key>key</key>
+			<string>speakAnswer</string>
+			<key>PostNotification</key>
+			<string>com.pgg.dynamicislandai.prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>显示我问的问题</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.pgg.dynamicislandai</string>
+			<key>key</key>
+			<string>showQuestion</string>
+			<key>PostNotification</key>
+			<string>com.pgg.dynamicislandai.prefsChanged</string>
 		</dict>
 		<dict>
 			<key>cell</key>
